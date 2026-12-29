@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // 開局登記：時間由伺服器填寫，建立後不可修改
+    match /sessions/{sid} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','board','pro','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.board is int
+        && request.resource.data.board >= 0 && request.resource.data.board <= 7
+        && request.resource.data.pro is bool
+        && request.resource.data.at == request.time;
+    }
+
+    // 上傳冷卻：同一玩家相隔至少 30 秒
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sid','at'])
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sid','at'])
+        && request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(30, 's');
+    }
+
+    function validScore(sid) {
+      let d = request.resource.data;
+      let s = get(/databases/$(database)/documents/sessions/$(sid)).data;
+      let t = (request.time - s.at).seconds();
+      return signedIn()
+        && d.keys().hasOnly(['name','score','board','pro','uid','at'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 12
+        && d.score is int && d.score > 0
+        && d.uid == request.auth.uid && s.uid == d.uid
+        && d.board == s.board && d.pro == s.pro
+        && d.at == request.time
+        // 遊戲時間 15 秒至 3 小時；上限約為模擬高手得分的 5 倍
+        && t >= 15 && t <= 10800
+        && d.score <= 500000 + 10000 * t + 150 * t * t
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.sid == sid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.at == request.time;
+    }
+
+    // 成績編號 = 開局編號，所以每局只能上傳一次
+    match /scores/{sid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 10;
+      allow create: if validScore(sid);
+    }
+    match /boards/{board}/scores/{sid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 10;
+      allow create: if validScore(sid)
+        && board == string(request.resource.data.board) + (request.resource.data.pro ? '-pro' : '-std')
+        && getAfter(/databases/$(database)/documents/scores/$(sid)).data == request.resource.data;
+    }
+  }
+}

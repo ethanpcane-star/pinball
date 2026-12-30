@@ -11,11 +11,14 @@
    按 進階 > 前往（專案名稱）。這是你自己的程式。
 6. 複製「網頁應用程式」網址（結尾是 /exec）。
 
-二、接到遊戲
-1. 用記事本打開 config.js，把網址貼進 sheetUrl 的引號內，存檔。
-2. 把 pinball-web 資料夾裡的所有檔案重新上傳到你的網站
-   （Netlify：Deploys 分頁拖入整個資料夾；GitHub：上傳覆蓋檔案）。
-3. 手機打開遊戲，重新整理一次。玩一局並上傳成績，試算表會出現「排行榜」分頁和你的紀錄。
+二、放到 GitHub Pages
+config.js 已填好排行榜網址就不用改；否則把網址貼進 sheetUrl 的引號內。
+1. 解壓 zip，打開 pinball-web 資料夾。
+2. 進你的 GitHub 儲存庫，按 Add file > Upload files。
+3. 全選資料夾「裡面」的檔案拖進去（不是拖資料夾本身），按 Commit changes。同名檔案會自動覆蓋。
+4. 第一次設定：Settings > Pages > Branch 選 main 和 /(root)，Save。
+5. 等 1 至 3 分鐘，打開 https://你的用戶名.github.io/儲存庫名稱/
+6. 確認：在網址後面加 config.js 打開，應看到你的 /exec 網址。
 
 三、管理成績
 - 在「隱藏」欄打任何字（例如 x），該筆就不會出現在遊戲排行榜。

@@ -77,6 +77,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 0 4px var(--wood),0 8px 2
 </div>
 <script src="three.min.js"></script>
 <script src="config.js"></script>
+<script src="stats.js"></script>
 <script>
 (()=>{
 const W=400,H=720,BR=9,G=900,SLING=1.35,EXTRA=1000000,PACE=.85,BONUS=[60,138],$=id=>document.getElementById(id);
@@ -554,7 +555,7 @@ function applyLang(){
  for(const el of document.querySelectorAll('#app button, #picker span, #score i, #cover h2')){if(el.children.length)continue;el.dataset.k=el.dataset.k||el.textContent;el.textContent=tr(el.dataset.k)}
  $('cp').textContent='';$('lang').textContent=lang==='en'?'中文':'English';
  $('fs').textContent=tr(full?'退出全螢幕':'全螢幕');$('music').textContent=tr(music?'音樂開':'音樂關');$('mute').textContent=tr(sound?'音效開':'音效關');
- cover();msgT=0;if(three)three.floorKey='';fit();
+ if(window.GameStats)GameStats.lang(lang);cover();msgT=0;if(three)three.floorKey='';fit();
 }
 $('lang').onclick=()=>{lang=lang==='en'?'zh':'en';try{localStorage.setItem('pinball-lang',lang)}catch(e){}applyLang()};
 
@@ -601,6 +602,7 @@ function openBoard(afterGame){
    try{await send({name,...entry});submitted=true;input.hidden=go.hidden=true;status.textContent=tr(online?'已上傳！':'只存在這支手機：尚未連接全球榜');load()}catch(e){go.disabled=false;status.textContent=tr(e.message==='unverified'?'本局開始時沒有連上網路，無法驗證成績':e.message==='wait'?'上傳被拒絕，請等 30 秒再試':e.message==='bad'?'成績未通過驗證':'暫時無法連線，請稍後再試')}};
   box.append(make('p',tr('本局得分')+' '+entry.score.toLocaleString()),input,go,status);
  }
+ if(afterGame&&window.GameStats)GameStats.mount(box);
  box.append(sel,list,note,make('button',tr('關閉'),{onclick:closeDlg}));
  $('dlg').textContent='';$('dlg').append(box);$('dlg').hidden=false;load();
 }
@@ -629,7 +631,7 @@ for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventLi
 $('fs').onclick=e=>{e.target.blur();setFull(!full)};
 function cover(){$('cover').hidden=started&&!paused;$('cover').classList.toggle('paused',paused);$('ct').textContent=tr(paused?'已暫停':'復古彈珠台');$('cp').hidden=paused;$('go1').hidden=paused;$('go2').textContent=tr(paused?'繼續遊戲':'一般開始');$('quit').hidden=!paused;$('pause').textContent=tr(paused?'繼續':'暫停')}
 function setPause(v){if(!started)return;paused=v;if(v){flip(0,false);flip(1,false);charging=false;charge=0;stopSong()}cover()}
-function start(f){audio();if(f)setFull(true);if(!started){started=true;lanes=[0,0,0];lights=[];say(tr('按住「發射」，放開出珠'),4)}paused=false;cover()}
+function start(f){audio();if(!started&&window.GameStats)GameStats.play();if(f)setFull(true);if(!started){started=true;lanes=[0,0,0];lights=[];say(tr('按住「發射」，放開出珠'),4)}paused=false;cover()}
 // 結束本局：回到主畫面，分數歸零（最高分已即時保存）
 $('quit').onclick=()=>{started=false;paused=false;stopSong();if(full)setFull(false);reset();cover()};
 $('go1').onclick=()=>start(true);$('go2').onclick=()=>start(false);
@@ -651,6 +653,7 @@ addEventListener('keydown',e=>{if(e.repeat||!$('dlg').hidden)return;if(e.code===
 addEventListener('blur',()=>{flip(0,false);flip(1,false);charging=false;charge=0});
 let last=performance.now(),acc=0;
 function loop(t){acc+=Math.min(.1,(t-last)/1000);last=t;if(!started){attract(Math.min(.05,acc));acc=0}else if(paused)acc=0;while(acc>=1/60){update(1/60);acc-=1/60}draw();requestAnimationFrame(loop)}
+if(window.GameStats)GameStats.mount($('cover'));
 reset();
 let want='3d';try{want=localStorage.getItem('pinball-view')||'3d'}catch(e){}
 setView(want==='3d');if(!window.THREE)$('view').hidden=true;

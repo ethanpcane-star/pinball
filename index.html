@@ -72,24 +72,24 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 0 4px var(--wood),0 8px 2
  <div class="row" id="picker"></div>
  <div class="row" id="score"><span><i data-t="得分">得分</i> <b id="s">0</b></span><span><i data-t="剩餘珠">剩餘珠</i> <b id="n">5</b></span><span><i data-t="最高">最高</i> <b id="h">0</b></span></div>
  <div id="stage"><canvas id="gl" aria-hidden="true" hidden></canvas><canvas id="c" aria-label="彈珠台"></canvas><div id="cover"><h2 id="ct">復古彈珠台</h2><p id="cp">選好版面和玩法，再按開始</p><div><button id="go1">全螢幕開始</button><button id="go2">一般開始</button></div><button id="quit" hidden>離開遊戲，回到主畫面</button><div><button id="lb">排行榜</button><button id="lang">English</button><button id="install" hidden>安裝到手機</button></div></div></div>
- <div class="row" id="opts"><button id="again">重新開始</button><button id="free" aria-pressed="false">無限球練習</button><button id="extra" aria-pressed="true">50萬分加珠</button><button id="view" aria-pressed="false">3D立體</button></div>
+ <div class="row" id="opts"><button id="again">重新開始</button><button id="free" aria-pressed="false">無限球練習</button><button id="extra" aria-pressed="true">100萬分加珠</button><button id="view" aria-pressed="false">3D立體</button></div>
  <div class="row" id="pad"><button id="L">左擋板</button><button id="launch">按住發射</button><button id="nudge">搖台</button><button id="R">右擋板</button></div>
 </div>
 <script src="three.min.js"></script>
 <script src="config.js"></script>
 <script>
 (()=>{
-const W=400,H=720,BR=9,G=900,SLING=1.35,EXTRA=500000,PACE=.85,BONUS=[60,138],$=id=>document.getElementById(id);
+const W=400,H=720,BR=9,G=900,SLING=1.35,EXTRA=1000000,PACE=.85,BONUS=[60,138],$=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');let x=ctx,on3d=false,three=null;
 // ───── 中英文：跟隨手機語言，也可手動切換 ─────
 const EN={'復古彈珠台':'Retro Pinball','全螢幕':'Full screen','退出全螢幕':'Exit full','音樂開':'Music on','音樂關':'Music off','音效開':'Sound on','音效關':'Sound off','暫停':'Pause','繼續':'Resume','已暫停':'Paused',
-'全螢幕開始':'Full screen','一般開始':'Start','繼續遊戲':'Resume','離開遊戲，回到主畫面':'Quit to main screen','重新開始':'Restart','無限球練習':'Practice','50萬分加珠':'+1 ball /500k','3D立體':'3D view',
+'全螢幕開始':'Full screen','一般開始':'Start','繼續遊戲':'Resume','離開遊戲，回到主畫面':'Quit to main screen','重新開始':'Restart','無限球練習':'Practice','100萬分加珠':'+1 ball /1M','3D立體':'3D view',
 '左擋板':'Left','按住發射':'Hold: Launch','搖台':'Nudge','右擋板':'Right','得分':'Score','剩餘珠':'Balls','最高':'Best','無外溝':'Closed','有外溝':'Gutters','玩法':'Mode','普通版':'Classic','強化版（加側擋板）':'Plus (side flippers)',
 '星空馬戲':'Circus','蒸汽列車':'Steam','南洋椰風':'Island','新春金龍':'Dragon','深海尋寶':'Deep Sea','太空遠征':'Space','熱帶雨林':'Jungle','夜市煙花':'Fireworks',
 '按住「發射」，放開出珠':'Hold Launch, then release','護球！再發一次':'Ball saved! Shoot again','遊戲結束　按「重新開始」':'Game over. Press Restart','珠子掉了':'Ball lost','落洞 +':'Hole +','BONUS！ +':'BONUS! +',
 '三燈全亮！中央護柱升起 20 秒':'All lights! Post up for 20s','獎勵加 1 珠！':'Extra ball!','護球中':'BALL SAVE','外溝':'OUT',
 '排行榜':'Leaderboard','安裝到手機':'Install app','全球前 10 名':'Global top 10','本機前 10 名':'Top 10 on this device','全部版面':'All tables','你的暱稱（最多 12 字）':'Nickname (max 12)','上傳分數':'Submit score','關閉':'Close','本局得分':'Your score',
-'暱稱和分數會公開顯示，請勿使用真實姓名':'Nickname and score are public. Do not use your real name.','載入中…':'Loading…','還沒有紀錄':'No scores yet','暫時無法連線，請稍後再試':'Cannot connect. Try again later.','已上傳！':'Submitted!','請輸入暱稱':'Enter a nickname','本局開始時沒有連上網路，無法驗證成績':'No connection when this game started, so the score cannot be verified','上傳被拒絕，請等 30 秒再試':'Rejected. Wait 30 seconds and try again'};
+'暱稱和分數會公開顯示，請勿使用真實姓名':'Nickname and score are public. Do not use your real name.','載入中…':'Loading…','還沒有紀錄':'No scores yet','暫時無法連線，請稍後再試':'Cannot connect. Try again later.','已上傳！':'Submitted!','請輸入暱稱':'Enter a nickname','成績未通過驗證':'Score failed verification','本局開始時沒有連上網路，無法驗證成績':'No connection when this game started, so the score cannot be verified','上傳被拒絕，請等 30 秒再試':'Rejected. Wait 30 seconds and try again'};
 let lang=(navigator.language||'zh').toLowerCase().startsWith('zh')?'zh':'en';
 try{lang=localStorage.getItem('pinball-lang')||lang}catch(e){}
 function tr(k){return lang==='en'&&EN[k]||k}
@@ -191,7 +191,7 @@ function fanfare(){if(!sound||!ac)return;[523,659,784,1047,784,1047,1319,1568].f
 const say=(m,t=2)=>{msg=m;msgT=t};
 const hud=()=>{$('s').textContent=score;$('n').textContent=free?'∞':balls};
 function add(v,px,py,bonus){score+=v;if(!bonus)hits+=v;
- // 每跨過一個 50 萬加 1 珠；開關關閉或練習模式時不加
+ // 每跨過一個 100 萬加 1 珠；開關關閉或練習模式時不加
  while(score>=nextExtra){nextExtra+=EXTRA;if(extra&&!free){balls++;extraT=3;beep(1320,.5,'square')}}pops.push({x:px,y:py,v:'+'+v,t:1});hud();setHi()}
 function serve(){ball={x:368,y:682,vx:0,vy:0,lane:true,held:null,cool:0,coolH:null};charge=0}
 let saveUsed=false;
@@ -245,9 +245,9 @@ function step(dt){
   if(ball.cool>0&&ball.coolH===h)continue;
   if(d<11&&v<700){ball.held={h,t:.8};glow(h[0],h[1],70,1.3,t.b2,true);party=1.3;ball.x=h[0];ball.y=h[1];ball.vx=ball.vy=0;add(h[2],h[0],h[1]-18);say(tr('落洞 +')+h[2],1.2);beep(780,.25);break}
   if(d<20&&d>0){ball.vx+=dx/d*900*dt;ball.vy+=dy/d*900*dt}}
- // BONUS 洞：本場撞擊得分總和的兩倍（不含之前的 BONUS），停 5 秒
+ // BONUS 洞：本場撞擊得分總和的一倍（不含之前的 BONUS），停 5 秒
  if(!ball.held&&!ball.lane&&!(ball.cool>0&&ball.coolH===BONUS_HOLE)){const dx=BONUS[0]-ball.x,dy=BONUS[1]-ball.y,d=Math.hypot(dx,dy);
-  if(d<14&&Math.hypot(ball.vx,ball.vy)<900){const v=Math.max(1000,hits*2);ball.held={h:BONUS_HOLE,t:5};ball.x=BONUS[0];ball.y=BONUS[1];ball.vx=ball.vy=0;
+  if(d<14&&Math.hypot(ball.vx,ball.vy)<900){const v=Math.max(1000,hits);ball.held={h:BONUS_HOLE,t:5};ball.x=BONUS[0];ball.y=BONUS[1];ball.vx=ball.vy=0;
    glow(BONUS[0],BONUS[1],110,5,'#ffe34d',true);party=5;add(v,BONUS[0]+30,BONUS[1],true);say(tr('BONUS！ +')+v,4.8);fanfare()}
   else if(d<26&&d>0){ball.vx+=dx/d*1100*dt;ball.vy+=dy/d*1100*dt}}
  // 頂部三盞燈
@@ -557,43 +557,25 @@ function applyLang(){
 }
 $('lang').onclick=()=>{lang=lang==='en'?'zh':'en';try{localStorage.setItem('pinball-lang',lang)}catch(e){}applyLang()};
 
-// ───── 排行榜：有填 Firebase 設定就用全球榜，否則只記在本機 ─────
-const CLOUD=window.PINBALL_CLOUD||{},online=!!(CLOUD.projectId&&CLOUD.apiKey);
-const ROOT=online?'projects/'+CLOUD.projectId+'/databases/(default)/documents':'',API=online?'https://firestore.googleapis.com/v1/'+ROOT:'';
+// ───── 排行榜：有填 Google Apps Script 網址就用全球榜，否則只記在本機 ─────
+const CLOUD=window.PINBALL_CLOUD||{},API=CLOUD.sheetUrl||'',online=!!API;
 let submitted=false;
 const boardKey=(b,p)=>b+(p?'-pro':'-std');
 const localList=()=>{try{return JSON.parse(localStorage.getItem('pinball-board'))||[]}catch(e){return[]}};
-// 防作弊：匿名登入 + 開局時向伺服器登記時間，上傳時由資料庫規則核對
-let auth=null,session=null;
-async function cloudPost(url,body,token){const r=await fetch(url+(url.includes('?')?'':'?key='+CLOUD.apiKey),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});if(!r.ok)throw Error(r.status);return r.json()}
-async function signIn(){
- if(auth&&Date.now()<auth.until)return auth;
- let saved=auth?.refresh;try{saved=saved||localStorage.getItem('pinball-auth')}catch(e){}
- let d=null;
- if(saved)try{const r=await cloudPost('https://securetoken.googleapis.com/v1/token?key='+CLOUD.apiKey,{grant_type:'refresh_token',refresh_token:saved});d={idToken:r.id_token,refreshToken:r.refresh_token,localId:r.user_id}}catch(e){}
- if(!d)d=await cloudPost('https://identitytoolkit.googleapis.com/v1/accounts:signUp',{returnSecureToken:true});
- try{localStorage.setItem('pinball-auth',d.refreshToken)}catch(e){}
- return auth={token:d.idToken,uid:d.localId,refresh:d.refreshToken,until:Date.now()+50*60e3};
-}
-const str=v=>({stringValue:v}),int=v=>({integerValue:String(v)}),bool=v=>({booleanValue:v});
-// 寫入一筆文件，at 欄位由伺服器填入時間
-const write=(path,fields,isNew)=>({update:{name:ROOT+'/'+path,fields},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],...(isNew?{currentDocument:{exists:false}}:{})});
-const newId=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(n=>(n%36).toString(36)).join('');
-async function startSession(board,isPro){const me=await signIn(),sid=newId();
- await cloudPost(API+':commit',{writes:[write('sessions/'+sid,{uid:str(me.uid),board:int(board),pro:bool(isPro)},true)]},me.token);return sid}
+// 防作弊在伺服器端 (Apps Script) 檢查：開局時間、分數上限、每局一次
+let session=null;
+// 送出純文字，瀏覽器才不會先做跨網域預檢 (Apps Script 不支援預檢)
+async function sheet(query,body){const r=await fetch(API+query,body?{method:'POST',body:JSON.stringify(body)}:undefined);if(!r.ok)throw Error(r.status);const d=await r.json();if(!d.ok)throw Error(d.error);return d}
+function playerId(){let id='';try{id=localStorage.getItem('pinball-id')||''}catch(e){}if(!id){id=Math.random().toString(36).slice(2);try{localStorage.setItem('pinball-id',id)}catch(e){}}return id}
+const startSession=async(board,pro)=>(await sheet('',{action:'start',board,pro})).sid;
 async function topTen(key){
  if(!online)return localList().filter(e=>key==='all'||boardKey(e.board,e.pro)===key).sort((a,b)=>b.score-a.score).slice(0,10);
- const rows=await cloudPost(API+(key==='all'?'':'/boards/'+key)+':runQuery',{structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:10}});
- return rows.filter(r=>r.document).map(r=>{const f=r.document.fields;return{name:f.name.stringValue,score:+f.score.integerValue,board:+f.board.integerValue,pro:f.pro.booleanValue}});
+ return(await sheet('?key='+key)).rows;
 }
 async function send(e){
  if(!online){const{session:_,...row}=e;try{localStorage.setItem('pinball-board',JSON.stringify([...localList(),row].sort((a,b)=>b.score-a.score).slice(0,200)))}catch(_){}return}
  const sid=await e.session;if(!sid)throw Error('unverified');
- const me=await signIn(),fields={name:str(e.name),score:int(e.score),board:int(e.board),pro:bool(e.pro),uid:str(me.uid)};
- await cloudPost(API+':commit',{writes:[
-  write('users/'+me.uid,{sid:str(sid)}),
-  write('scores/'+sid,fields,true),
-  write('boards/'+boardKey(e.board,e.pro)+'/scores/'+sid,fields,true)]},me.token);
+ await sheet('',{action:'submit',sid,name:e.name,score:e.score,player:playerId()});
 }
 const make=(tag,text,props)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return Object.assign(el,props)};
 function closeDlg(){$('dlg').hidden=true}
@@ -615,7 +597,7 @@ function openBoard(afterGame){
   const status=make('p',tr('暱稱和分數會公開顯示，請勿使用真實姓名'));
   go.onclick=async()=>{const name=input.value.trim().slice(0,12);if(!name){status.textContent=tr('請輸入暱稱');return}
    go.disabled=true;try{localStorage.setItem('pinball-name',name)}catch(e){}
-   try{await send({name,...entry});submitted=true;input.hidden=go.hidden=true;status.textContent=tr('已上傳！');load()}catch(e){go.disabled=false;status.textContent=tr(e.message==='unverified'?'本局開始時沒有連上網路，無法驗證成績':e.message==='403'?'上傳被拒絕，請等 30 秒再試':'暫時無法連線，請稍後再試')}};
+   try{await send({name,...entry});submitted=true;input.hidden=go.hidden=true;status.textContent=tr('已上傳！');load()}catch(e){go.disabled=false;status.textContent=tr(e.message==='unverified'?'本局開始時沒有連上網路，無法驗證成績':e.message==='wait'?'上傳被拒絕，請等 30 秒再試':e.message==='bad'?'成績未通過驗證':'暫時無法連線，請稍後再試')}};
   box.append(make('p',tr('本局得分')+' '+entry.score.toLocaleString()),input,go,status);
  }
  box.append(sel,list,note,make('button',tr('關閉'),{onclick:closeDlg}));

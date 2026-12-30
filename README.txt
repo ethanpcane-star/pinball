@@ -1,34 +1,33 @@
-復古彈珠台（網頁版）— 上線步驟
+復古彈珠台（網頁版）— Google Sheet 全球排行榜
 
-一、先放上網（不設定排行榜也能玩）
-1. 開 https://app.netlify.com/drop ，登入（免費帳號）。
-2. 解壓縮這個 zip，把 pinball-web 整個資料夾拖進網頁。
-3. 得到一個 https 網址，用手機打開。
+一、建立排行榜（用你自己的 Google 帳號，在電腦上做）
+1. 開 https://sheets.new 建立新試算表，命名「彈珠台排行榜」。
+2. 選單：擴充功能 > Apps Script。
+3. 刪掉編輯器裡原有的內容，貼上 Code.gs 全部內容，按儲存。
+4. 右上角 部署 > 新增部署作業。齒輪選「網頁應用程式」。
+   執行身分：我
+   誰可以存取：任何人   （一定要選這個，不是「任何擁有 Google 帳戶的使用者」）
+5. 按部署 > 授予存取權 > 選你的帳號。若出現「Google 尚未驗證這個應用程式」，
+   按 進階 > 前往（專案名稱）。這是你自己的程式。
+6. 複製「網頁應用程式」網址（結尾是 /exec）。
 
-二、啟用全球排行榜（Firebase）
-1. 開 https://console.firebase.google.com ，建立專案（不需要 Google Analytics）。
-2. 左側 Build > Firestore Database > 建立資料庫，選 production mode，地區選新加坡 asia-southeast1。
-3. Build > Authentication > Get started > Sign-in method，啟用 Anonymous（匿名）。（必做）
-   再到 Firestore 的 Rules 分頁，貼上 firestore.rules 的全部內容，按 Publish。
-4. 專案設定 > 一般 > 新增應用程式 > Web，畫面上會顯示 projectId 和 apiKey。
-5. 用記事本打開 config.js，把兩個值貼進引號內，存檔。
-6. 回 Netlify 的網站頁面，在 Deploys 分頁重新拖入整個資料夾。
-網頁版的 apiKey 本來就是公開的；真正的保護是 Rules。不要把密碼或 service account 金鑰放進任何檔案。
+二、接到遊戲
+1. 用記事本打開 config.js，把網址貼進 sheetUrl 的引號內，存檔。
+2. 把 pinball-web 資料夾裡的所有檔案重新上傳到你的網站
+   （Netlify：Deploys 分頁拖入整個資料夾；GitHub：上傳覆蓋檔案）。
+3. 手機打開遊戲，重新整理一次。玩一局並上傳成績，試算表會出現「排行榜」分頁和你的紀錄。
 
-三、安裝到手機（不需要 APK）
-Android (Chrome)：打開網址，按遊戲內「安裝到手機」，或瀏覽器選單 > 安裝應用程式 / 加到主畫面。
-iPhone (Safari)：分享按鈕 > 加入主畫面。
+三、管理成績
+- 在「隱藏」欄打任何字（例如 x），該筆就不會出現在遊戲排行榜。
+- 請不要更改欄位順序，也不要把分頁改名。
+- 之後若修改 Code.gs，要用 部署 > 管理部署作業 > 鉛筆 > 版本選「新版本」> 部署，網址才不會變。
 
-四、之後要做 APK / 上架 Google Play
-開 https://www.pwabuilder.com ，輸入你的網址，選 Android 打包。
-請妥善保存它產生的簽署金鑰 (keystore) 和密碼，之後更新 App 一定要用同一把。
-上架前還需要：Google Play 開發者帳號、私隱政策網頁、12 位測試者連續測試 14 天（新個人帳號）。
+四、安裝到手機
+Android (Chrome)：按遊戲內「安裝到手機」，或瀏覽器選單 > 安裝應用程式。
+iPhone (Safari)：分享 > 加入主畫面。
 
-五、防作弊
-已做：匿名登入；開局時間由伺服器記錄；每局只能上傳一次；分數不可超過按遊戲時間計算的上限；
-同一玩家兩次上傳相隔至少 30 秒；上傳後不能修改或刪除。
-限制：遊戲在玩家手機上運行，懂技術的人仍可在上限內偽造分數。可疑紀錄請在 Firebase 主控台刪除
-（scores 和 boards 兩處都要刪）。想再加強可啟用 Firebase App Check。
-
-上線後請自己玩一局並上傳，確認排行榜出現你的成績。若顯示「上傳被拒絕」，
-請檢查匿名登入已啟用、firestore.rules 已按 Publish。
+五、防作弊與限制
+開局時間由伺服器簽章；每局只能上傳一次；分數有按遊戲時間計算的上限。
+懂技術的人仍可能在上限內偽造分數，請偶爾檢查試算表。
+試算表只收暱稱和分數。config.js 裡的網址是公開的，試算表本身請不要分享給別人編輯。
+Google 對 Apps Script 有每日和同時執行的配額，適合朋友和小型社群；玩家很多時可能變慢或暫時失敗。

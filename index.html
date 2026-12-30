@@ -89,7 +89,8 @@ const EN={'復古彈珠台':'Retro Pinball','全螢幕':'Full screen','退出全
 '按住「發射」，放開出珠':'Hold Launch, then release','護球！再發一次':'Ball saved! Shoot again','遊戲結束　按「重新開始」':'Game over. Press Restart','珠子掉了':'Ball lost','落洞 +':'Hole +','BONUS！ +':'BONUS! +',
 '三燈全亮！中央護柱升起 20 秒':'All lights! Post up for 20s','獎勵加 1 珠！':'Extra ball!','護球中':'BALL SAVE','外溝':'OUT',
 '排行榜':'Leaderboard','安裝到手機':'Install app','全球前 10 名':'Global top 10','本機前 10 名':'Top 10 on this device','全部版面':'All tables','你的暱稱（最多 12 字）':'Nickname (max 12)','上傳分數':'Submit score','關閉':'Close','本局得分':'Your score',
-'暱稱和分數會公開顯示，請勿使用真實姓名':'Nickname and score are public. Do not use your real name.','載入中…':'Loading…','還沒有紀錄':'No scores yet','暫時無法連線，請稍後再試':'Cannot connect. Try again later.','已上傳！':'Submitted!','請輸入暱稱':'Enter a nickname','成績未通過驗證':'Score failed verification','本局開始時沒有連上網路，無法驗證成績':'No connection when this game started, so the score cannot be verified','上傳被拒絕，請等 30 秒再試':'Rejected. Wait 30 seconds and try again'};
+'暱稱和分數會公開顯示，請勿使用真實姓名':'Nickname and score are public. Do not use your real name.','載入中…':'Loading…','還沒有紀錄':'No scores yet','暫時無法連線，請稍後再試':'Cannot connect. Try again later.','已上傳！':'Submitted!','請輸入暱稱':'Enter a nickname','只存在這支手機：尚未連接全球榜':'Saved on this phone only: global board not connected',
+'Android：用 Chrome 打開，按右上角 ⋮，選「安裝應用程式」或「加到主畫面」':'Android: open in Chrome, tap ⋮, choose Install app or Add to Home screen','iPhone：用 Safari 打開，按分享按鈕，選「加入主畫面」':'iPhone: open in Safari, tap Share, choose Add to Home Screen','如果是在聊天 App 裡打開的，請先改用 Chrome 或 Safari':'If you opened this inside a chat app, switch to Chrome or Safari first','成績未通過驗證':'Score failed verification','本局開始時沒有連上網路，無法驗證成績':'No connection when this game started, so the score cannot be verified','上傳被拒絕，請等 30 秒再試':'Rejected. Wait 30 seconds and try again'};
 let lang=(navigator.language||'zh').toLowerCase().startsWith('zh')?'zh':'en';
 try{lang=localStorage.getItem('pinball-lang')||lang}catch(e){}
 function tr(k){return lang==='en'&&EN[k]||k}
@@ -597,7 +598,7 @@ function openBoard(afterGame){
   const status=make('p',tr('暱稱和分數會公開顯示，請勿使用真實姓名'));
   go.onclick=async()=>{const name=input.value.trim().slice(0,12);if(!name){status.textContent=tr('請輸入暱稱');return}
    go.disabled=true;try{localStorage.setItem('pinball-name',name)}catch(e){}
-   try{await send({name,...entry});submitted=true;input.hidden=go.hidden=true;status.textContent=tr('已上傳！');load()}catch(e){go.disabled=false;status.textContent=tr(e.message==='unverified'?'本局開始時沒有連上網路，無法驗證成績':e.message==='wait'?'上傳被拒絕，請等 30 秒再試':e.message==='bad'?'成績未通過驗證':'暫時無法連線，請稍後再試')}};
+   try{await send({name,...entry});submitted=true;input.hidden=go.hidden=true;status.textContent=tr(online?'已上傳！':'只存在這支手機：尚未連接全球榜');load()}catch(e){go.disabled=false;status.textContent=tr(e.message==='unverified'?'本局開始時沒有連上網路，無法驗證成績':e.message==='wait'?'上傳被拒絕，請等 30 秒再試':e.message==='bad'?'成績未通過驗證':'暫時無法連線，請稍後再試')}};
   box.append(make('p',tr('本局得分')+' '+entry.score.toLocaleString()),input,go,status);
  }
  box.append(sel,list,note,make('button',tr('關閉'),{onclick:closeDlg}));
@@ -607,8 +608,17 @@ $('lb').onclick=()=>openBoard(false);
 
 // ───── 安裝到手機（獨立網站版才會出現） ─────
 let installer=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('install').hidden=false});
-$('install').onclick=async()=>{if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
+// 獨立網站版一律顯示按鈕；瀏覽器不能直接安裝時，改為顯示手動步驟
+const installable=!!document.querySelector('link[rel=manifest]')&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone;
+$('install').hidden=!installable;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
+addEventListener('appinstalled',()=>{$('install').hidden=true});
+$('install').onclick=async()=>{
+ if(installer){installer.prompt();await installer.userChoice;installer=null;return}
+ const box=make('div',null,{className:'box'});
+ box.append(make('h2',tr('安裝到手機')),make('p',tr('Android：用 Chrome 打開，按右上角 ⋮，選「安裝應用程式」或「加到主畫面」')),make('p',tr('iPhone：用 Safari 打開，按分享按鈕，選「加入主畫面」')),make('p',tr('如果是在聊天 App 裡打開的，請先改用 Chrome 或 Safari')),make('button',tr('關閉'),{onclick:closeDlg}));
+ $('dlg').textContent='';$('dlg').append(box);$('dlg').hidden=false;
+};
 
 // ───── 全螢幕、暫停、開始畫面 ─────
 let full=false;
